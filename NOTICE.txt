@@ -1,0 +1,7 @@
+MiniMax H3 is licensed under the MiniMax H3 Community License Agreement,
+Copyright (c) 2026 MiniMax. All Rights Reserved.
+
+This tool includes adaln_t_table data derived from MiniMax H3 pruned model
+checkpoints for the fl2va and ref2va variants. Redistribution is subject to
+the MiniMax H3 Community License Agreement, including its Applicable Territory
+restrictions.

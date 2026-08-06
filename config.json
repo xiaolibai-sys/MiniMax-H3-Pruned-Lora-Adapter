@@ -1,0 +1,29 @@
+{
+  "inputs": {
+    "full_model": "/path/to/minimax_h3_fl2va_bf16.safetensors",
+    "loras": [
+      {
+        "path": "/path/to/lora-a.safetensors",
+        "strength": 1.0
+      },
+      {
+        "path": "/path/to/lora-b.safetensors",
+        "strength": 0.5
+      },
+      {
+        "path": "/path/to/lora-c.safetensors",
+        "strength": 0.8
+      }
+    ],
+    "grid": ""
+  },
+  "optimization": {
+    "optimize_table": false,
+    "init_table": "builtin:fl2va",
+    "als_iters": 5
+  },
+  "outputs": {
+    "lora": "/path/to/pruned_complete_lora.safetensors",
+    "table": ""
+  }
+}
