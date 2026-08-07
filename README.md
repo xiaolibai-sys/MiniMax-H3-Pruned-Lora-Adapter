@@ -1,7 +1,7 @@
 # MiniMax H3 pruned AdaLN table builder
 
 Builds the rank-8 `adaln_t_table` + per-block projection used by pruned
-MiniMax-H3 checkpoints with one or more Turbo LoRAs.
+MiniMax-H3 checkpoints with one or more LoRAs.
 
 ## Structure
 
@@ -134,7 +134,7 @@ outputs.table                optional aligned table output
 
 ### ALS vs fixed-projection accuracy
 
-Measured on the real FL2VA BF16 model with the 4-step Turbo LoRA:
+Measured on the real FL2VA BF16 model with the 4-step Turbo LoRA(larryvrh/MiniMax-H3-Turbo-Lora):
 
 ```text
 block max/mean:
