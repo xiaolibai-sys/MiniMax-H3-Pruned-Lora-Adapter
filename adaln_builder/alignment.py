@@ -13,7 +13,8 @@ from .time_embed import compute_silu_grid
 
 
 def _bake_pruned_lora(config: BuildConfig, adaln_sd: dict,
-                      lora_readers: list[SafetensorsReader]) -> dict:
+                      lora_readers: list[SafetensorsReader],
+                      full_reader: SafetensorsReader) -> dict:
     merged: dict[str, dict] = {}
     for reader, item in zip(lora_readers, config.loras):
         for key in reader.keys():
@@ -77,10 +78,36 @@ def _bake_pruned_lora(config: BuildConfig, adaln_sd: dict,
                 raise ValueError(
                     "multiple diff_b entries are not supported in "
                     "complete LoRA output")
-            out[out_base + ".diff_b"] = (
-                entry["diff_b"][0].to(torch.float32) *
-                float(entry["strength"][0]))
-        if entry["diff"]:
+            if not entry["a"] or not entry["b"]:
+                raise ValueError(
+                    "diff_b without lora_A/lora_B is not a supported DoRA "
+                    "backbone entry")
+            a = entry["a"][0].to(torch.float32)
+            b = entry["b"][0].to(torch.float32)
+            alpha = (
+                entry["alpha"][0]
+                if entry["alpha"] else None)
+            strength = float(entry["strength"][0])
+            rank = a.shape[0]
+            if alpha is None:
+                alpha_val = float(rank)
+            else:
+                try:
+                    alpha_val = float(
+                        alpha.item() if alpha.numel() == 1 else alpha)
+                except Exception:
+                    alpha_val = float(rank)
+            scale = strength * (alpha_val / rank)
+            W = full_reader.get_tensors([base])[base].to(torch.float32)
+            delta = scale * (b @ a)
+            W_temp = W + delta
+            norm_w = W.norm(dim=1, keepdim=True).clamp(min=1e-8)
+            norm_wt = W_temp.norm(dim=1, keepdim=True).clamp(min=1e-8)
+            diff_b = entry["diff_b"][0].to(torch.float32).reshape(-1, 1)
+            m = (norm_w + diff_b).clamp(min=0.0)
+            dora_scale = m / norm_wt * norm_w
+            out[out_base + ".dora_scale"] = dora_scale
+        if entry["diff"] and not entry["diff_b"]:
             if len(entry["diff"]) > 1:
                 raise ValueError(
                     "multiple diff entries are not supported in "
@@ -277,7 +304,8 @@ def build_alignment(config: BuildConfig) -> None:
         save_file(out_sd, config.table_output)
         print(f"saved table/projection {config.table_output}", flush=True)
 
-    lora_sd = _bake_pruned_lora(config, out_sd, lora_readers)
+    lora_sd = _bake_pruned_lora(
+        config, out_sd, lora_readers, full_reader)
     lora_dir = os.path.dirname(os.path.abspath(config.lora))
     os.makedirs(lora_dir, exist_ok=True)
     save_file(lora_sd, config.lora)

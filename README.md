@@ -242,8 +242,10 @@ delta_i = Σ strength_j * B_j @ A_j
 `A_j/B_j` are the AdaLN LoRA matrices. Multiple LoRAs are accumulated with
 their configured strengths.
 
-LyCORIS-style DoRA is also supported. When a LoRA carries `diff_b`, the full
-AdaLN weight is adjusted sequentially in LoRA order. For each DoRA entry:
+LyCORIS-style DoRA is supported for AdaLN fitting and converted to ComfyUI's
+official `dora_scale` format in the complete pruned LoRA output. When a LoRA
+carries `diff_b`, the full AdaLN weight is adjusted sequentially in LoRA order.
+For each DoRA entry:
 
 ```text
 W' = (||W_cur|| + diff_b) * (W_cur + strength * B @ A) / ||W_cur + strength * B @ A||
@@ -251,7 +253,12 @@ W' = (||W_cur|| + diff_b) * (W_cur + strength * B @ A) / ||W_cur + strength * B 
 
 `W_cur` starts as the full model AdaLN weight and is updated by each LoRA in
 order, so multiple DoRA LoRAs are well-defined. Then `M_i` is computed from the
-final DoRA-adjusted `W'`.
+final DoRA-adjusted `W'`.  The generated complete LoRA stores backbone DoRA as
+`dora_scale` so the official ComfyUI LoraLoader can apply it without treating
+the legacy `diff_b` key as a bias diff.
+
+Multiple DoRA backbone entries are intentionally rejected in the complete LoRA
+output because DoRA is order-dependent and not linearly composable.
 
 ### 2. Initialize the shared table
 
